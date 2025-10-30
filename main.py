@@ -218,13 +218,18 @@ class GradientFrame(ctk.CTkFrame):
         """Рисует солнце с эффектом свечения"""
         radius = 20
 
-        # Внешнее свечение
+        # Внешнее свечение (без альфа-канала)
         for r in range(radius + 5, radius, -1):
-            alpha = int(100 * (r - radius) / 5)
-            if alpha > 0:
-                glow_color = color + format(alpha, '02x')
-                self.canvas.create_oval(x - r, y - r, x + r, y + r,
-                                        fill=glow_color, outline="")
+            # Вместо альфа-канала используем более светлые оттенки
+            if color == "#FF4500":  # Оранжево-красный
+                glow_color = "#FFA07A"  # Светлый оранжево-красный
+            elif color == "#FFA500":  # Оранжевый
+                glow_color = "#FFD700"  # Золотой
+            else:  # Желтый
+                glow_color = "#FFFFE0"  # Светло-желтый
+
+            self.canvas.create_oval(x - r, y - r, x + r, y + r,
+                                    fill=glow_color, outline="")
 
         # Основной круг солнца
         self.canvas.create_oval(x - radius, y - radius, x + radius, y + radius,
