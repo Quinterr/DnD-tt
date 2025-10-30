@@ -1,77 +1,138 @@
 import math
+from dataclasses import dataclass
+from typing import Tuple, Optional
+
+
+@dataclass
+class Color:
+    """Класс для представления цвета в RGB"""
+    r: int
+    g: int
+    b: int
+
+    def to_hex(self) -> str:
+        """Конвертирует цвет в HEX-формат"""
+        return f'#{self.r:02x}{self.g:02x}{self.b:02x}'
+
+    @classmethod
+    def interpolate(cls, color1: 'Color', color2: 'Color', progress: float) -> 'Color':
+        """Интерполяция между двумя цветами"""
+        progress = max(0.0, min(1.0, progress))
+        r = int(color1.r + (color2.r - color1.r) * progress)
+        g = int(color1.g + (color2.g - color1.g) * progress)
+        b = int(color1.b + (color2.b - color1.b) * progress)
+        return cls(r, g, b)
+
+
+class SkyPeriod:
+    """Класс для определения временных периодов суток"""
+    NIGHT = (0.0, 0.1667)  # 00:00 - 04:00
+    DAWN = (0.1667, 0.25)  # 04:00 - 06:00
+    MORNING = (0.25, 0.3333)  # 06:00 - 08:00
+    DAY = (0.3333, 0.6667)  # 08:00 - 16:00
+    EVENING = (0.6667, 0.8333)  # 16:00 - 20:00
+    LATE_NIGHT = (0.8333, 1.0)  # 20:00 - 00:00
+
 
 class SkyGradient:
-    """Класс для расчета и отображения градиента неба"""
+    """Класс для расчета градиента неба и позиции солнца"""
+
+    # Цветовые палитры для разных периодов суток
+    COLORS = {
+        'night': Color(10, 10, 50),
+        'dawn_start': Color(10, 10, 50),
+        'dawn_end': Color(160, 110, 150),
+        'morning_start': Color(160, 110, 150),
+        'morning_end': Color(255, 255, 255),
+        'day_base': Color(255, 255, 255),
+        'evening_start': Color(255, 235, 255),
+        'evening_end': Color(200, 100, 100),
+        'late_night_start': Color(200, 100, 100),
+        'late_night_end': Color(10, 10, 50)
+    }
+
+    SUN_COLORS = {
+        'sunrise': "#FF4500",
+        'morning': "#FFA500",
+        'day': "#FFFF00",
+        'evening': "#FFA500",
+        'night': None
+    }
 
     @staticmethod
-    def calculate_sky_color(normalized_time):
+    def _clamp(value: int, min_val: int = 0, max_val: int = 255) -> int:
+        """Ограничивает значение в заданном диапазоне"""
+        return max(min_val, min(max_val, value))
+
+    @staticmethod
+    def _calculate_progress(normalized_time: float, start: float, end: float) -> float:
+        """Вычисляет прогресс в заданном временном интервале"""
+        return (normalized_time - start) / (end - start)
+
+    @classmethod
+    def calculate_sky_color(cls, normalized_time: float) -> str:
         """Рассчитывает цвет неба в зависимости от времени суток"""
-        # Рассвет (4:00 - 6:00)
-        if normalized_time < 0.1667:  # 4:00
-            r, g, b = 10, 10, 50  # Темно-синий ночной
-        elif normalized_time < 0.25:  # 4:00 - 6:00
-            progress = (normalized_time - 0.1667) / 0.0833
-            r = int(10 + 150 * progress)
-            g = int(10 + 100 * progress)
-            b = int(50 + 100 * progress)
 
-        # Утро (6:00 - 8:00)
-        elif normalized_time < 0.3333:  # 6:00 - 8:00
-            progress = (normalized_time - 0.25) / 0.0833
-            r = int(160 + 95 * progress)
-            g = int(110 + 145 * progress)
-            b = int(150 + 105 * progress)
+        if normalized_time < SkyPeriod.DAWN[0]:
+            # Ночь
+            return cls.COLORS['night'].to_hex()
 
-        # День (8:00 - 16:00)
-        elif normalized_time < 0.6667:  # 8:00 - 16:00
-            progress = (normalized_time - 0.3333) / 0.3334
-            # Легкие изменения в течение дня
+        elif normalized_time < SkyPeriod.DAWN[1]:
+            # Рассвет
+            progress = cls._calculate_progress(normalized_time, *SkyPeriod.DAWN)
+            color = Color.interpolate(cls.COLORS['dawn_start'], cls.COLORS['dawn_end'], progress)
+
+        elif normalized_time < SkyPeriod.MORNING[1]:
+            # Утро
+            progress = cls._calculate_progress(normalized_time, *SkyPeriod.MORNING)
+            color = Color.interpolate(cls.COLORS['morning_start'], cls.COLORS['morning_end'], progress)
+
+        elif normalized_time < SkyPeriod.DAY[1]:
+            # День
+            progress = cls._calculate_progress(normalized_time, *SkyPeriod.DAY)
+            # Легкие колебания цвета в течение дня
             r = 255
-            g = int(255 - 20 * math.sin(progress * math.pi))
+            g = cls._clamp(255 - int(20 * math.sin(progress * math.pi)))
             b = 255
+            color = Color(r, g, b)
 
-        # Вечер (16:00 - 20:00)
-        elif normalized_time < 0.8333:  # 16:00 - 20:00
-            progress = (normalized_time - 0.6667) / 0.1666
-            r = int(255 - 55 * progress)
-            g = int(235 - 135 * progress)
-            b = int(255 - 155 * progress)
+        elif normalized_time < SkyPeriod.EVENING[1]:
+            # Вечер
+            progress = cls._calculate_progress(normalized_time, *SkyPeriod.EVENING)
+            color = Color.interpolate(cls.COLORS['evening_start'], cls.COLORS['evening_end'], progress)
 
-        # Ночь (20:00 - 4:00)
         else:
-            progress = min((normalized_time - 0.8333) / 0.1667, 1.0)
-            r = int(200 - 190 * progress)
-            g = int(100 - 90 * progress)
-            b = int(100 + 50 * progress)
+            # Поздняя ночь
+            progress = cls._calculate_progress(normalized_time, SkyPeriod.LATE_NIGHT[0], 1.0)
+            progress = min(progress, 1.0)
+            color = Color.interpolate(cls.COLORS['late_night_start'], cls.COLORS['late_night_end'], progress)
 
-        return f'#{max(0, min(255, r)):02x}{max(0, min(255, g)):02x}{max(0, min(255, b)):02x}'
+        return color.to_hex()
 
     @staticmethod
-    def calculate_sun_position(normalized_time, canvas_width, canvas_height):
-        """Рассчитывает позицию солнца на небе"""
-        # Солнце движется по синусоидальной траектории
-        # 6:00 - восход (лево), 12:00 - зенит (центр), 18:00 - закат (право)
+    def calculate_sun_position(normalized_time: float, canvas_width: int, canvas_height: int) -> Tuple[
+        Optional[float], Optional[float]]:
+        """Рассчитывает позицию солнца на небесном своде"""
 
-        # Нормализуем время для расчета позиции (0 = 6:00, 0.5 = 12:00, 1 = 18:00)
+        # Нормализуем время для расчета позиции солнца (0 = 6:00, 0.5 = 12:00, 1 = 18:00)
         sun_time = (normalized_time - 0.25) % 1.0
         if sun_time < 0:
             sun_time += 1.0
 
         # Если ночь (до 6:00 или после 18:00), солнце не видно
-        if sun_time > 0.5:
+        if sun_time > 0.75:
             return None, None
 
-        # Позиция по X - равномерное движение слева направо
+        # Траектория солнца: равномерное движение по X, синусоидальное по Y
         x = sun_time * 2 * canvas_width
-
-        # Позиция по Y - синусоидальная траектория (вверху в зените)
-        y = canvas_height * 0.3 * (1 + math.sin(sun_time * math.pi))
+        y = canvas_height * 0.3 * (1 - math.sin(sun_time * math.pi * 2))
 
         return x, y
 
-    @staticmethod
-    def calculate_sun_color(normalized_time):
+    @classmethod
+    def calculate_sun_color(cls, normalized_time: float) -> Optional[str]:
         """Рассчитывает цвет солнца в зависимости от времени суток"""
+
         sun_time = (normalized_time - 0.25) % 1.0
         if sun_time < 0:
             sun_time += 1.0
@@ -79,11 +140,40 @@ class SkyGradient:
         if sun_time > 0.5:  # Ночь
             return None
 
-        # Утренний/вечерний красный, дневной желтый
-        if sun_time < 0.1 or sun_time > 0.4:  # Восход/закат
-            return "#FF4500"  # Оранжево-красный
-        elif sun_time < 0.15 or sun_time > 0.35:  # Утро/вечер
-            return "#FFA500"  # Оранжевый
-        else:  # День
-            return "#FFFF00"  # Желтый
+        # Определяем цвет солнца по времени
+        if sun_time < 0.1:  # Восход
+            return cls.SUN_COLORS['sunrise']
+        elif sun_time < 0.15:  # Утро
+            return cls.SUN_COLORS['morning']
+        elif sun_time < 0.35:  # День
+            return cls.SUN_COLORS['day']
+        elif sun_time < 0.4:  # Вечер
+            return cls.SUN_COLORS['evening']
+        else:  # Закат
+            return cls.SUN_COLORS['sunrise']
 
+    @classmethod
+    def get_sky_info(cls, normalized_time: float, canvas_width: int, canvas_height: int) -> dict:
+        """Возвращает полную информацию о небесном своде"""
+        return {
+            'sky_color': cls.calculate_sky_color(normalized_time),
+            'sun_position': cls.calculate_sun_position(normalized_time, canvas_width, canvas_height),
+            'sun_color': cls.calculate_sun_color(normalized_time),
+            'period': cls.get_time_period(normalized_time)
+        }
+
+    @staticmethod
+    def get_time_period(normalized_time: float) -> str:
+        """Возвращает текстовое описание времени суток"""
+        if normalized_time < SkyPeriod.DAWN[0]:
+            return "Ночь"
+        elif normalized_time < SkyPeriod.DAWN[1]:
+            return "Рассвет"
+        elif normalized_time < SkyPeriod.MORNING[1]:
+            return "Утро"
+        elif normalized_time < SkyPeriod.DAY[1]:
+            return "День"
+        elif normalized_time < SkyPeriod.EVENING[1]:
+            return "Вечер"
+        else:
+            return "Поздняя ночь"
