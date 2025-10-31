@@ -120,12 +120,12 @@ class SkyGradient:
             sun_time += 1.0
 
         # Если ночь (до 6:00 или после 18:00), солнце не видно
-        if sun_time > 0.75:
+        if sun_time > 0.5:
             return None, None
 
         # Траектория солнца: равномерное движение по X, синусоидальное по Y
         x = sun_time * 2 * canvas_width
-        y = canvas_height * 0.3 * (1 - math.sin(sun_time * math.pi * 2))
+        y = canvas_height * 0.75 * (1 - math.sin(sun_time * math.pi * 2)) + canvas_height / 3
 
         return x, y
 
