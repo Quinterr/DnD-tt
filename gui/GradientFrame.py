@@ -2,11 +2,12 @@ import customtkinter as ctk
 import math
 from gui.SkyGradient import SkyGradient
 
-def functime(process_v: float, setpoint: float):
+def functime(sv, ev, ct, st, et) -> float:
     """Интенсивность от времени"""
-    if process_v is None:
-        return 0
-    return math.sin(process_v * (math.pi / 2) / setpoint)
+    if ct is None:
+        return sv
+    else:
+        return sv + (ev - sv) * math.sin((ct - st) / (et - st) * (math.pi / 2))
 
 class GradientFrame(ctk.CTkFrame):
     """Виджет для отображения градиента неба с ползунком и солнцем"""
@@ -64,30 +65,34 @@ class GradientFrame(ctk.CTkFrame):
             # Интенсивность градиента зависит от высоты
             progress = y / height
 
-            """
-            (210 * (math.sin(normalized_time * math.pi / 0.354167)))
-            
-            
-            base_color = (r1, g1, b1)
-            target_color = (r2, g2, b2)
-            """
-
             if normalized_time < 0.354167:  # Ночь/рассвет
-                base_color = ((10 * functime(normalized_time, 0.354167)),
-                              (10 * functime(normalized_time, 0.354167)),
-                              (50 * functime(normalized_time, 0.354167)))
-                target_color = ((70 * functime(normalized_time, 0.354167)),
-                                (70 * functime(normalized_time, 0.354167)),
-                                (120 * functime(normalized_time, 0.354167)))
+                base_color = (functime(0, 10, normalized_time, 0, 0.354167), # R
+                              functime(0, 10, normalized_time, 0, 0.354167), # G
+                              functime(0, 50, normalized_time, 0, 0.354167)) # B
+                target_color = (functime(0, 70, normalized_time, 0, 0.354167),
+                                functime(0, 70, normalized_time, 0, 0.354167),
+                                functime(0, 120, normalized_time, 0, 0.354167))
             elif normalized_time < 0.5:  # Утро/день
-                base_color = (135, 206, 235)
-                target_color = (255, 255, 255)
+                base_color = (functime(10, 135, normalized_time, 0.354167, 0.5),
+                              functime(10, 206, normalized_time, 0.354167, 0.5),
+                              functime(50, 235, normalized_time, 0.354167, 0.5))
+                target_color = (functime(70, 255, normalized_time, 0.354167, 0.5),
+                                functime(70, 255, normalized_time, 0.354167, 0.5),
+                                functime(120, 255, normalized_time, 0.354167, 0.5))
             elif normalized_time < 0.708333:  # День/вечер
-                base_color = (255, 255, 255)
-                target_color = (255, 165, 0)
+                base_color = (functime(135, 10, normalized_time, 0.5, 0.708333),
+                              functime(206, 10, normalized_time, 0.5, 0.708333),
+                              functime(235, 50, normalized_time, 0.5, 0.708333))
+                target_color = (functime(255, 70, normalized_time, 0.5, 0.708333),
+                                functime(255, 70, normalized_time, 0.5, 0.708333),
+                                functime(255, 120, normalized_time, 0.5, 0.708333))
             else:  # Вечер/ночь
-                base_color = (255, 140, 0)
-                target_color = (10, 10, 50)
+                base_color = (functime(10, 0, normalized_time, 0.708333, 1),
+                              functime(10, 0, normalized_time, 0.708333, 1),
+                              functime(50, 0, normalized_time, 0.708333, 1))
+                target_color = (functime(70, 0, normalized_time, 0.708333, 1),
+                                functime(70, 0, normalized_time, 0.708333, 1),
+                                functime(120, 0, normalized_time, 0.708333, 1))
 
             # Интерполяция цвета
             r = int(base_color[0] + (target_color[0] - base_color[0]) * progress)
