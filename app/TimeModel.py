@@ -20,6 +20,8 @@ class TimeModel:
 
     def set_time(self, hours, minutes, seconds):
         """Устанавливает конкретное время"""
+        if hours < 0 or hours > 23:
+            self.current_time = datetime.now().replace(hour=23, minute=59, second=59)
         self.current_time = self.current_time.replace(hour=hours, minute=minutes, second=seconds)
 
     def shift_time(self, seconds):
