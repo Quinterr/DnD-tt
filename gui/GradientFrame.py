@@ -1,7 +1,12 @@
 import customtkinter as ctk
-
+import math
 from gui.SkyGradient import SkyGradient
 
+def functime(process_v: float, setpoint: float):
+    """Интенсивность от времени"""
+    if process_v is None:
+        return 0
+    return math.sin(process_v * (math.pi / 2) / setpoint)
 
 class GradientFrame(ctk.CTkFrame):
     """Виджет для отображения градиента неба с ползунком и солнцем"""
@@ -59,13 +64,25 @@ class GradientFrame(ctk.CTkFrame):
             # Интенсивность градиента зависит от высоты
             progress = y / height
 
-            if normalized_time < 0.25:  # Ночь/рассвет
-                base_color = (10, 10, 50)
-                target_color = (70, 70, 120)
+            """
+            (210 * (math.sin(normalized_time * math.pi / 0.354167)))
+            
+            
+            base_color = (r1, g1, b1)
+            target_color = (r2, g2, b2)
+            """
+
+            if normalized_time < 0.354167:  # Ночь/рассвет
+                base_color = ((10 * functime(normalized_time, 0.354167)),
+                              (10 * functime(normalized_time, 0.354167)),
+                              (50 * functime(normalized_time, 0.354167)))
+                target_color = ((70 * functime(normalized_time, 0.354167)),
+                                (70 * functime(normalized_time, 0.354167)),
+                                (120 * functime(normalized_time, 0.354167)))
             elif normalized_time < 0.5:  # Утро/день
                 base_color = (135, 206, 235)
                 target_color = (255, 255, 255)
-            elif normalized_time < 0.75:  # День/вечер
+            elif normalized_time < 0.708333:  # День/вечер
                 base_color = (255, 255, 255)
                 target_color = (255, 165, 0)
             else:  # Вечер/ночь
@@ -117,4 +134,3 @@ class GradientFrame(ctk.CTkFrame):
 
         self.canvas.create_rectangle(0, ground_y, width, height,
                                      fill=ground_color, outline="")
-

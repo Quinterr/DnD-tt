@@ -35,6 +35,8 @@ class TimeModel:
     def increase_speed(self):
         """Увеличивает скорость в 2 раза"""
         self.speed *= 2
+        if self.speed >= 32:
+            self.speed = 1
         return self.speed
 
     def get_seconds_in_day(self):
