@@ -8,7 +8,7 @@ class SkyClockApp:
 
     def __init__(self):
         self.root = ctk.CTk()
-        self.root.title("Часы с градиентом неба и солнцем")
+        self.root.title("DnD HelpAtch")
         self.root.geometry("500x600")
 
         # Модель времени
